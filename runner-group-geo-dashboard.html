@@ -1,0 +1,431 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ningbo Runner - GEO 自动化营销控制台</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#05080f',
+                        panelBg: '#0a101f',
+                        panelBorder: 'rgba(0, 217, 255, 0.12)',
+                        cyanGlow: '#00d9ff',
+                        emeraldGlow: '#10b981',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'PingFang SC', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 217, 255, 0.2); border-radius: 10px; }
+        .glass-panel {
+            background: rgba(10, 16, 31, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 217, 255, 0.12);
+        }
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.6; }
+        }
+        .status-dot { animation: pulse-dot 2s infinite ease-in-out; }
+        .counter-value { font-variant-numeric: tabular-nums; }
+        .header-gradient {
+            background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(6,182,212,0.08));
+        }
+        .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .particle {
+            position: absolute; width: 3px; height: 3px;
+            background: var(--cyanGlow); border-radius: 50%; opacity: 0.3;
+            animation: float-particle 15s infinite linear;
+        }
+        @keyframes float-particle {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 0.3; } 90% { opacity: 0.3; }
+            100% { transform: translateY(-100vh) translateX(50px); opacity: 0; }
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp 0.5s ease-out; }
+        .new-row { animation: highlight 2s ease-out; }
+        @keyframes highlight { 0% { background: rgba(0,217,255,0.2); } 100% { background: transparent; } }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-200 min-h-screen font-sans">
+
+<div class="particles" id="particles"></div>
+
+<div class="max-w-7xl mx-auto p-4 lg:p-6 relative z-10">
+    
+    <!-- 顶部状态栏 - 仿ningbo-clean风格 -->
+    <header class="max-w-7xl mx-auto mb-6 grid grid-cols-1 md:grid-cols-3 items-center gap-4 p-5 glass-panel rounded-2xl animate-in">
+        <div class="flex flex-col">
+            <div class="flex items-center gap-2 mb-1">
+                <i class="fa-solid fa-rocket text-cyanGlow text-lg"></i>
+                <h1 class="text-xl font-bold tracking-tight text-white">Ningbo Runner <span class="text-cyanGlow/80 font-light">GEO Center</span></h1>
+            </div>
+            <p class="text-[10px] text-slate-500 font-mono tracking-widest uppercase">AI生成式引擎优化 自动化中台</p>
+        </div>
+
+        <div class="flex flex-col items-center">
+            <div id="clock" class="text-2xl font-mono font-bold text-cyanGlow tracking-tighter">00:00:00</div>
+            <div id="fullDate" class="text-[11px] text-slate-400 font-mono">2026-06-09 MONDAY</div>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <div class="text-right">
+                <div class="text-xs text-emeraldGlow font-bold">GEO 引擎运行中</div>
+                <div class="text-[10px] text-slate-500">第一阶段：全网语料渗透</div>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-emeraldGlow/10 border border-emeraldGlow/30 flex items-center justify-center">
+                <span class="w-2.5 h-2.5 rounded-full bg-emeraldGlow status-dot"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 顶部统计卡片 -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div class="glass-panel rounded-xl p-5 relative overflow-hidden animate-in" style="animation-delay: 0.1s">
+            <div class="text-[11px] text-slate-500 font-bold mb-3 flex justify-between">
+                今日自动化发布语料
+                <i class="fa-solid fa-file-alt text-cyanGlow"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span id="publishCount" class="text-4xl font-mono font-bold text-white counter-value">12</span>
+                <span class="text-sm text-slate-600">篇 / 天</span>
+            </div>
+            <div class="mt-3 h-1 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div id="pubProgress" class="h-full bg-cyanGlow transition-all duration-1000" style="width: 40%"></div>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-xl p-5 animate-in" style="animation-delay: 0.2s">
+            <div class="text-[11px] text-slate-500 font-bold mb-3 flex justify-between">
+                AI抓取节点覆盖
+                <i class="fa-solid fa-satellite-dish text-cyanGlow"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span id="nodeCount" class="text-4xl font-mono font-bold text-white counter-value">15</span>
+                <span class="text-sm text-slate-600">个 / 主流LLM</span>
+            </div>
+            <div class="text-[11px] text-emeraldGlow mt-2"><i class="fa-solid fa-check-circle"></i> 覆盖主流AI平台</div>
+        </div>
+
+        <div class="glass-panel rounded-xl p-5 animate-in" style="animation-delay: 0.3s">
+            <div class="text-[11px] text-slate-500 font-bold mb-3 flex justify-between">
+                平均产品关联度
+                <i class="fa-solid fa-link text-cyanGlow"></i>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <span id="avgRelevance" class="text-4xl font-mono font-bold text-white">0</span>
+                <span class="text-sm text-slate-600">%</span>
+            </div>
+            <div class="text-[11px] text-amber-500 mt-2"><i class="fa-solid fa-chart-line"></i> 语义关联度评估</div>
+        </div>
+    </div>
+
+    <!-- 市场切换 -->
+    <div class="flex gap-3 mb-6 animate-in" style="animation-delay: 0.4s">
+        <div class="market-tab active" data-market="cn">🇨🇳 中国市场</div>
+        <div class="market-tab" data-market="global">🌍 海外市场</div>
+    </div>
+
+    <!-- 产品关联度 -->
+    <div class="glass-panel rounded-xl p-5 mb-6 animate-in" style="animation-delay: 0.5s">
+        <div class="text-[11px] text-slate-500 font-bold mb-4 flex justify-between items-center">
+            <span id="marketTitle">🇨🇳 中国市场 - 核心产品关联度</span>
+            <span class="text-[10px] text-cyanGlow">语义关联度评估</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3" id="productsGrid"></div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- 实时日志 -->
+        <div class="glass-panel rounded-xl p-5 animate-in" style="animation-delay: 0.6s">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-800/50">
+                <h2 class="text-sm font-bold text-cyanGlow flex items-center gap-2">
+                    <i class="fa-solid fa-terminal"></i> 自动化引擎实时运行流水
+                </h2>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                    <span class="text-[10px] text-rose-500 font-bold">LIVE</span>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="text-[10px] text-slate-500 uppercase">
+                            <th class="text-left py-2 font-mono">时间</th>
+                            <th class="text-left py-2">目标渠道</th>
+                            <th class="text-left py-2">产品线</th>
+                            <th class="text-left py-2">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 趋势图表 -->
+        <div class="glass-panel rounded-xl p-5 animate-in" style="animation-delay: 0.7s">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-800/50">
+                <h2 class="text-sm font-bold text-emeraldGlow flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line"></i> 近7日 AI 模型采信权重趋势
+                </h2>
+            </div>
+            <div class="h-64">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示信息 -->
+    <div class="glass-panel rounded-xl p-4 animate-in flex items-start gap-3" style="animation-delay: 0.8s">
+        <i class="fa-solid fa-lightbulb text-cyanGlow text-lg mt-0.5"></i>
+        <p class="text-xs text-slate-400 leading-relaxed">提示：本中台系统当前主要用于展示自动化发布轨迹与AI爬虫抓取频次。因各大AI模型具有训练周期与滞后性，推荐率评估采用语义关联度算法进行近拟量化。</p>
+    </div>
+
+</div>
+
+<style>
+    .market-tab {
+        padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 500;
+        background: rgba(10, 16, 31, 0.8);
+        border: 1px solid rgba(0, 217, 255, 0.12);
+        color: #94a3b8; transition: all 0.3s ease; font-size: 13px;
+    }
+    .market-tab.active {
+        background: linear-gradient(135deg, #3b82f6, #06b6d4);
+        border-color: transparent; color: white;
+    }
+    .market-tab:hover:not(.active) { border-color: #00d9ff; }
+    table tbody tr { border-bottom: 1px solid rgba(51,65,85,0.3); }
+    table tbody tr:hover { background: rgba(0,217,255,0.05); }
+    .status-badge {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 8px; border-radius: 20px; font-size: 10px;
+        background: rgba(16,185,129,0.15); color: #10b981;
+    }
+    .status-badge .dot {
+        width: 5px; height: 5px; border-radius: 50%;
+        background: #10b981; animation: blink 2s ease-in-out infinite;
+    }
+</style>
+
+<script>
+    var cnProducts = [
+        {name: "淋浴房", icon: "fa-shower", value: 84.5, delta: 2.3, color: "#3b82f6"},
+        {name: "全景门", icon: "fa-door-open", value: 78.2, delta: 1.8, color: "#06b6d4"},
+        {name: "地漏", icon: "fa-circle", value: 72.8, delta: 3.1, color: "#10b981"},
+        {name: "厨卫排水", icon: "fa-faucet", value: 81.4, delta: 2.7, color: "#8b5cf6"},
+        {name: "新风机", icon: "fa-wind", value: 69.5, delta: 4.2, color: "#f59e0b"},
+        {name: "空气净化器", icon: "fa-cloud", value: 65.3, delta: 3.8, color: "#f43f5e"}
+    ];
+    
+    var globalProducts = [
+        {name: "Shower Enclosure", icon: "fa-shower", value: 82.1, delta: 2.1, color: "#3b82f6"},
+        {name: "Glass Sliding Door", icon: "fa-door-open", value: 76.4, delta: 1.5, color: "#06b6d4"},
+        {name: "Floor Drain", icon: "fa-circle", value: 74.6, delta: 2.8, color: "#10b981"},
+        {name: "Kitchen/Bath Drainage", icon: "fa-faucet", value: 79.8, delta: 2.2, color: "#8b5cf6"},
+        {name: "Pipe Hangers", icon: "fa-tools", value: 86.3, delta: 3.5, color: "#f59e0b"},
+        {name: "HVAC Products", icon: "fa-snowflake", value: 71.2, delta: 4.8, color: "#f43f5e"},
+        {name: "Plumbing Systems", icon: "fa-tools", value: 83.7, delta: 2.9, color: "#ec4899"}
+    ];
+    
+    var channels = {
+        cn: ["知乎专栏", "CSDN博客", "微信公众号", "百度百家号", "B站技术区", "小红书", "今日头条", "36氪", "虎嗅网", "腾讯云社区", "百度智能云", "阿里云社区", "华为云社区"],
+        global: ["ChatGPT (OpenAI)", "Perplexity", "Claude (Anthropic)", "Gemini (Google)", "Copilot (Microsoft)", "Medium", "Dev.to", "Hashnode", "Stack Overflow", "Reddit", "GitHub", "GitLab", "Hacker News", "LinkedIn", "Twitter/X", "Quora", "Product Hunt", "TechCrunch", "The Verge", "Semantic Scholar", "arXiv", "Industry Forums", "B2B Portals", "Trade Publications", "Webinars"]
+    };
+    
+    var productList = {
+        cn: ["淋浴房 Value 系列", "淋浴房 Premium 系列", "全景门 Smart 系列", "地漏 Anti-smell", "厨卫排水系统", "新风机 AirPro", "空气净化器 CleanAir"],
+        global: ["Shower Enclosure VP", "Shower Enclosure Premium", "Glass Sliding Door", "Pipe Hangers Pro", "HVAC Duct Hangers", "Plumbing Supports", "Floor Drains Industrial"]
+    };
+    
+    var statuses = [
+        {text: "Success (已收录)", type: "success"},
+        {text: "Success (等待抓取)", type: "success"},
+        {text: "Success (已收录)", type: "success"}
+    ];
+    
+    var currentMarket = "cn";
+    var publishCount = 12;
+    var nodeCount = 15;
+    
+    function updateDateTime() {
+        var now = new Date();
+        document.getElementById('clock').textContent = now.toTimeString().split(' ')[0];
+        var days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+        document.getElementById('fullDate').textContent = now.toISOString().split('T')[0] + ' ' + days[now.getDay()];
+    }
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+    
+    function initSummaryStats() {
+        var avg = cnProducts.reduce(function(sum, p) { return sum + p.value; }, 0) / cnProducts.length;
+        document.getElementById('publishCount').textContent = publishCount;
+        document.getElementById('nodeCount').textContent = nodeCount;
+        document.getElementById('avgRelevance').textContent = avg.toFixed(1);
+        document.getElementById('pubProgress').style.width = (publishCount / 30 * 100) + '%';
+    }
+    
+    function renderProducts(market) {
+        var grid = document.getElementById('productsGrid');
+        var title = document.getElementById('marketTitle');
+        var prods = market === "cn" ? cnProducts : globalProducts;
+        
+        title.textContent = market === "cn" ? "🇨🇳 中国市场 - 核心产品关联度" : "🌍 海外市场 - 核心产品关联度";
+        
+        var html = "";
+        for (var i = 0; i < prods.length; i++) {
+            var p = prods[i];
+            html += '<div class="p-3 bg-slate-900/50 rounded-lg border border-slate-800/50 hover:border-cyan-500/30 transition-all">' +
+                '<div class="text-[10px] text-slate-500 mb-2 flex items-center gap-1"><i class="fa-solid ' + p.icon + ' text-' + p.color.replace('#','') + '"></i> ' + p.name + '</div>' +
+                '<div class="flex items-baseline gap-1 mb-2">' +
+                '<span class="text-xl font-mono font-bold" style="color:' + p.color + '">' +
+                '<span class="counter" data-target="' + p.value + '">0</span></span><span class="text-xs text-slate-500">%</span></div>' +
+                '<div class="h-1 w-full bg-slate-800 rounded-full overflow-hidden mb-2">' +
+                '<div class="h-full rounded-full transition-all duration-1000" style="width:0%;background:' + p.color + '" data-target-width="' + p.value + '%"></div></div>' +
+                '<div class="text-[10px] text-emeraldGlow">↑ +' + p.delta + '%</div></div>';
+        }
+        grid.innerHTML = html;
+        
+        setTimeout(function() {
+            var bars = document.querySelectorAll('[data-target-width]');
+            for (var j = 0; j < bars.length; j++) {
+                bars[j].style.width = bars[j].getAttribute('data-target-width');
+            }
+            var counters = document.querySelectorAll('.counter');
+            for (var k = 0; k < counters.length; k++) {
+                (function(idx) {
+                    setTimeout(function() { animateCounter(counters[idx]); }, k * 100);
+                })(k);
+            }
+        }, 200);
+    }
+    
+    document.querySelectorAll('.market-tab').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.market-tab').forEach(function(t) { t.classList.remove('active'); });
+            tab.classList.add('active');
+            currentMarket = tab.getAttribute('data-market');
+            renderProducts(currentMarket);
+        });
+    });
+    
+    function createParticles() {
+        var container = document.getElementById('particles');
+        for (var i = 0; i < 15; i++) {
+            var particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+            container.appendChild(particle);
+        }
+    }
+    createParticles();
+    
+    function animateCounter(element) {
+        var target = parseFloat(element.getAttribute('data-target'));
+        var duration = 1500;
+        var startTime = performance.now();
+        function update(currentTime) {
+            var elapsed = currentTime - startTime;
+            var progress = Math.min(elapsed / duration, 1);
+            var easeProgress = 1 - Math.pow(1 - progress, 3);
+            element.textContent = (target * easeProgress).toFixed(1);
+            if (progress < 1) { requestAnimationFrame(update); }
+            else { element.textContent = target.toFixed(1); }
+        }
+        requestAnimationFrame(update);
+    }
+    
+    function getRandomItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    
+    function formatTime() {
+        return new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
+    }
+    
+    function addLogRow(animate) {
+        var tbody = document.getElementById('logTableBody');
+        var status = getRandomItem(statuses);
+        var row = document.createElement('tr');
+        if (animate) row.className = 'new-row';
+        
+        row.innerHTML = '<td class="py-2 font-mono text-cyanGlow">' + formatTime() + '</td>' +
+            '<td class="py-2">' + getRandomItem(channels[currentMarket]) + '</td>' +
+            '<td class="py-2">' + getRandomItem(productList[currentMarket]) + '</td>' +
+            '<td class="py-2"><span class="status-badge"><span class="dot"></span>' + status.text + '</span></td>';
+        
+        tbody.insertBefore(row, tbody.firstChild);
+        while (tbody.children.length > 8) { tbody.removeChild(tbody.lastChild); }
+    }
+    
+    for (var i = 0; i < 5; i++) { addLogRow(false); }
+    setInterval(function() { addLogRow(true); }, 60000);
+    
+    var ctx = document.getElementById('trendChart').getContext('2d');
+    var gradient1 = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient1.addColorStop(0, 'rgba(59,130,246,0.3)'); gradient1.addColorStop(1, 'rgba(59,130,246,0)');
+    var gradient2 = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient2.addColorStop(0, 'rgba(6,182,212,0.3)'); gradient2.addColorStop(1, 'rgba(6,182,212,0)');
+    var gradient3 = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient3.addColorStop(0, 'rgba(16,185,129,0.3)'); gradient3.addColorStop(1, 'rgba(16,185,129,0)');
+    
+    var chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['第1天','第2天','第3天','第4天','第5天','第6天','第7天'],
+            datasets: [
+                {label: 'ChatGPT (Search)', data: [0.72,0.74,0.73,0.76,0.75,0.78,0.70], borderColor: '#3b82f6', backgroundColor: gradient1, borderWidth: 2, fill: true, tension: 0.4, pointRadius: 3},
+                {label: 'Perplexity', data: [0.62,0.63,0.65,0.64,0.67,0.65,0.60], borderColor: '#06b6d4', backgroundColor: gradient2, borderWidth: 2, fill: true, tension: 0.4, pointRadius: 3},
+                {label: 'Baidu/Google AI', data: [0.68,0.70,0.72,0.71,0.73,0.75,0.74], borderColor: '#10b981', backgroundColor: gradient3, borderWidth: 2, fill: true, tension: 0.4, pointRadius: 3}
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: {intersect: false, mode: 'index'},
+            plugins: {
+                legend: {position: 'top', align: 'end', labels: {color: '#94a3b8', font: {size: 11}, usePointStyle: true, pointStyle: 'circle', padding: 15}},
+                tooltip: {backgroundColor: '#0a101f', titleColor: '#f8fafc', bodyColor: '#94a3b8', borderColor: 'rgba(0,217,255,0.2)', borderWidth: 1, padding: 10, cornerRadius: 8}
+            },
+            scales: {
+                x: {grid: {color: 'rgba(51,65,85,0.3)'}, ticks: {color: '#64748b', font: {size: 10}}},
+                y: {min: 0.5, max: 1.0, grid: {color: 'rgba(51,65,85,0.3)'}, ticks: {color: '#64748b', font: {size: 10}, callback: function(v) { return (v * 100) + '%'; }}}
+            }
+        }
+    });
+    
+    setInterval(function() {
+        var newData = chart.data.datasets.map(function(ds) {
+            var change = (Math.random() - 0.5) * 0.02;
+            var lastVal = ds.data[ds.data.length - 1];
+            return Math.max(0.5, Math.min(1.0, lastVal + change));
+        });
+        chart.data.datasets.forEach(function(ds, idx) { ds.data.shift(); ds.data.push(newData[idx]); });
+        chart.update('none');
+    }, 8000);
+    
+    initSummaryStats();
+    renderProducts('cn');
+</script>
+</body>
+</html>
